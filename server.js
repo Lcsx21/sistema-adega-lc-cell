@@ -18,6 +18,8 @@ import reportRoutes from './src/routes/reports.js';
 import marketRoutes from './src/routes/market.js';
 import repairRoutes from './src/routes/repairs.js';
 import whatsappRoutes from './src/routes/whatsapp.js';
+import siteRoutes from './src/routes/site.js';
+import { startSiteSync } from './src/site-sync.js';
 import { catalogApi, cellSiteApi, createStoreApp, osApi } from './src/routes/storefront.js';
 import { startPriceBot } from './src/price-bot.js';
 
@@ -64,6 +66,7 @@ export function createApp() {
   app.use('/api/market', marketRoutes);
   app.use('/api/repairs', repairRoutes);
   app.use('/api/whatsapp', whatsappRoutes);
+  app.use('/api/site', siteRoutes);
   app.use('/api', (_req, _res, next) => next(new HttpError(404, 'Rota não encontrada.')));
 
   // Frontend
@@ -94,6 +97,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const port = Number(process.env.PORT) || 3000;
   const host = process.env.HOST || '127.0.0.1';
   startPriceBot(); // confere os preços das peças do LC Cell uma vez por dia
+  startSiteSync(); // página do cliente online: envia os preços e busca os pedidos a cada minuto
   createApp().listen(port, host, () => {
     console.log(`Gestão de Bebidas rodando em http://${host === '0.0.0.0' ? 'localhost' : host}:${port}`);
     console.log(`Banco de dados: ${DB_FILE}`);

@@ -19,12 +19,14 @@ import cellCalc from './pages/cell-calc.js';
 import cellServices from './pages/cell-services.js';
 import cellLedger from './pages/cell-ledger.js';
 import cellWhatsapp from './pages/cell-whatsapp.js';
+import cellSite from './pages/cell-site.js';
 
 const PAGES = [
   { biz: 'cell', path: 'assistencia', desc: 'Consertos em andamento, prontos para retirada e o resultado do período.', group: 'Visão geral', label: 'Painel', icon: 'dashboard', perm: 'repairs.view', page: cellDashboard },
   { biz: 'cell', path: 'lucro', desc: 'Registre o serviço feito, quanto pagou na peça e quanto cobrou: o sistema separa o gasto e o lucro, acumula o lucro e acompanha o que você já passou para a outra conta.', group: 'Operação', label: 'Serviços feitos e lucro', icon: 'coins', perm: 'repairs.config', page: cellLedger },
   { biz: 'cell', path: 'ordens', desc: 'Ordens de serviço: aparelho, defeito, serviços, situação, entrega e garantia.', group: 'Operação', label: 'Ordens de serviço', icon: 'wrench', perm: 'repairs.view', page: cellOrders },
   { biz: 'cell', path: 'calculadora', desc: 'Informe o custo da peça e veja quanto cobrar: peça + mão de obra, no Pix e no cartão.', group: 'Operação', label: 'Calculadora de conserto', icon: 'calc', perm: 'repairs.view', page: cellCalc },
+  { biz: 'cell', path: 'pedidos', desc: 'Pedidos que os clientes enviaram pela página do LC Cell na internet: responda no WhatsApp e acompanhe.', group: 'Operação', label: 'Pedidos do site', icon: 'globe', perm: 'repairs.view', page: cellSite },
   { biz: 'cell', path: 'whatsapp', desc: 'Robô que responde os clientes no WhatsApp com o valor do conserto, tirado da tabela de preços. Teste aqui antes de ligar.', group: 'Operação', label: 'Robô do WhatsApp', icon: 'chat', perm: 'repairs.view', page: cellWhatsapp },
   { biz: 'adega', path: 'dashboard', desc: 'Visão geral das vendas, do lucro e do estoque.', group: 'Visão geral', label: 'Dashboard', icon: 'dashboard', perm: 'dashboard', page: dashboard },
   { biz: 'adega', path: 'vendas', desc: 'Registre vendas e acompanhe o histórico, com o lucro calculado em cada operação.', group: 'Operação', label: 'Vendas', icon: 'sales', perm: 'sales.view', page: sales },
@@ -519,7 +521,7 @@ async function loadNotifications() {
 const NOTIF_KIND = {
   negative: ['ban', 'neg'], out: ['ban', 'neg'], low: ['alert', 'warn'],
   ready: ['check', 'ok'], stalled: ['clock', 'warn'], quote: ['wrench', 'info'],
-  sched: ['clock', 'info'], schedLate: ['clock', 'neg'], priceReview: ['calc', 'warn'],
+  sched: ['clock', 'info'], schedLate: ['clock', 'neg'], priceReview: ['calc', 'warn'], siteRequest: ['globe', 'info'],
 };
 
 /** Desenha o contador do sino e a lista de avisos, separados por negócio. */

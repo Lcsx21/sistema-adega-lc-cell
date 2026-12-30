@@ -1183,3 +1183,41 @@ test('consertos oferecidos: robô e página mostram só os escolhidos', async ()
   assert.match(r.data.replies.join('\n'), /iPhone 8 Plus.*Troca de bateria/);
   await api('PUT', '/api/whatsapp/config', { offered: services.map(s => s.name) });
 });
+
+test('pedidos da página do cliente: envio público validado, lista, situação e sino', async () => {
+  const send = body => fetch(base + '/api/lc/pedido', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'gestao-bebidas' }, body: JSON.stringify(body) });
+  let res = await send({ name: 'A', phone: '123', model: 'iPhone 11', service: 'Troca de bateria' });
+  assert.equal(res.status, 400);
+  res = await send({ name: 'Robô', phone: '(21) 90000-0000', model: 'iPhone 11', service: 'Troca de bateria', website: 'spam.com' });
+  assert.equal(res.status, 200); // finge que aceitou, mas não grava
+  res = await send({ name: 'Maria Teste', phone: '(21) 98888-7777', model: 'iPhone 13 Pro Max', service: 'Troca de tela', option_label: 'Tela OLED', price: 990, preferred_date: '2099-01-01', notes: 'trincou <b>no canto</b>' });
+  assert.equal(res.status, 200);
+  let r = await api('GET', '/api/site/requests?status=novo');
+  assert.equal(r.status, 200);
+  assert.equal(r.data.items.length, 1);
+  const p = r.data.items[0];
+  assert.equal(p.name, 'Maria Teste');
+  assert.equal(p.source, 'local');
+  assert.equal(p.price, 990);
+  assert.equal(p.preferred_date, '2099-01-01');
+  assert.equal(r.data.site.configured, false);
+  r = await api('GET', '/api/notifications');
+  assert.ok(r.data.items.some(n => n.type === 'siteRequest' && /Maria Teste/.test(n.text)));
+  r = await api('PUT', `/api/site/requests/${p.id}`, { status: 'xx' });
+  assert.equal(r.status, 400);
+  r = await api('PUT', `/api/site/requests/${p.id}`, { status: 'atendido' });
+  assert.equal(r.status, 200);
+  r = await api('GET', '/api/site/requests?status=novo');
+  assert.equal(r.data.items.length, 0);
+  assert.equal(r.data.counts.atendido, 1);
+  // sem a ligação com o Supabase, "buscar agora" avisa e não quebra
+  r = await api('POST', '/api/site/sync');
+  assert.equal(r.data.skipped, true);
+  r = await api('PUT', '/api/site/config', { public_url: 'http://inseguro' });
+  assert.equal(r.status, 400);
+  r = await api('PUT', '/api/site/config', { public_url: 'https://lcsx21.github.io/sistema-adega-lc-cell/' });
+  assert.equal(r.status, 200);
+  // a lista não é pública
+  res = await fetch(base + '/api/site/requests');
+  assert.equal(res.status, 401);
+});

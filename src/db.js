@@ -379,7 +379,10 @@ export const DEFAULT_SETTINGS = {
   // Robô do WhatsApp do LC Cell (orçamentos com os valores da tabela de preços)
   cell_wa_number: '',
   cell_hours: '',
-  cell_public_services: '[]', // consertos oferecidos no robô do WhatsApp e na página do cliente ([] = todos)
+  cell_public_services: '[]',
+  site_public_url: '', // endereço da página do cliente online (GitHub Pages)
+  site_last_sync: '',
+  site_last_error: '', // consertos oferecidos no robô do WhatsApp e na página do cliente ([] = todos)
   cell_wa_greeting: '',
   cell_wa_handoff: '',
 };
@@ -507,6 +510,24 @@ function migrate() {
     sim INTEGER NOT NULL DEFAULT 0
   )`);
   db.exec('CREATE INDEX IF NOT EXISTS idx_wa_messages_phone ON wa_messages(phone, id)');
+  // Pedidos da página do cliente do LC Cell (vindos do site online pelo Supabase, ou da página local)
+  db.exec(`CREATE TABLE IF NOT EXISTS site_requests (
+    id INTEGER PRIMARY KEY,
+    remote_id INTEGER UNIQUE,
+    source TEXT NOT NULL DEFAULT 'site',
+    name TEXT NOT NULL,
+    phone TEXT NOT NULL,
+    model TEXT NOT NULL,
+    service TEXT NOT NULL,
+    option_label TEXT,
+    price REAL,
+    preferred_date TEXT,
+    notes TEXT,
+    status TEXT NOT NULL DEFAULT 'novo' CHECK (status IN ('novo', 'atendido', 'descartado')),
+    sent_at TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT
+  )`);
   // Fotos dos produtos (aparecem no cadastro e no catálogo online)
   db.exec(`CREATE TABLE IF NOT EXISTS product_photos (
     product_id INTEGER PRIMARY KEY REFERENCES products(id) ON DELETE CASCADE,

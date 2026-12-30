@@ -24,11 +24,20 @@ const I = {
 const icon = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
 const svcIcon = name => (/tela/i.test(name) ? 'tela' : /bateria/i.test(name) ? 'bateria' : /traseir/i.test(name) ? 'traseira' : 'outro');
 
+// Online (GitHub Pages): <meta name="lc-site" content="URL do Supabase|chave pública">. Sem ela, fala com o sistema da loja.
+const SITE = (() => { const c = document.querySelector('meta[name="lc-site"]')?.content || ''; const [url, key] = c.split('|'); return url && key ? { url, key } : null; })();
 let data;
 try {
-  const res = await fetch('/api/lc/', { headers: { Accept: 'application/json' } });
-  if (!res.ok) throw new Error();
-  data = await res.json();
+  if (SITE) {
+    const res = await fetch(`${SITE.url}/rest/v1/site_prices?id=eq.1&select=data`, { headers: { apikey: SITE.key, Accept: 'application/json' } });
+    if (!res.ok) throw new Error();
+    data = (await res.json())[0]?.data;
+    if (!data?.models) throw new Error();
+  } else {
+    const res = await fetch('/api/lc/', { headers: { Accept: 'application/json' } });
+    if (!res.ok) throw new Error();
+    data = await res.json();
+  }
 } catch {
   app.className = 'boot';
   app.innerHTML = '<p class="err">Não foi possível carregar a página agora. Tente de novo em instantes.</p>';
@@ -66,12 +75,12 @@ app.innerHTML = `
       <div id="result" aria-live="polite"></div>
     </section>
 
-    <section class="card">
+    ${SITE ? '' : `<section class="card">
       <h2>${icon('bell')}Acompanhe seu conserto</h2>
       <p class="muted">Cole o link ou o código que você recebeu no WhatsApp quando deixou o aparelho.</p>
       <form class="track" id="track"><input id="code" placeholder="Link ou código da ordem de serviço" autocomplete="off" autocapitalize="none"><button class="btn">Ver</button></form>
       <p class="err small" id="trackErr" hidden>Não reconheci esse código. Confira o link que você recebeu.</p>
-    </section>
+    </section>`}
 
     <section class="perks">
       ${data.warranty_days ? `<div>${icon('shield')}<b>Garantia de ${data.warranty_days} dias</b><small>em todos os consertos</small></div>` : ''}
@@ -116,7 +125,58 @@ function renderResult() {
       <div class="q-opts">${opts.map(([t, v]) => `<div><small>${esc(t)} · a partir de</small><b>${brl(v)}</b></div>`).join('')}</div>
       ${data.warranty_days ? `<p class="q-note">${icon('shield')}Garantia de ${data.warranty_days} dias · Pix ou dinheiro</p>` : ''}
       ${st.whatsapp ? `<a class="btn-wa" href="${esc(waLink(msg))}" target="_blank" rel="noopener">${icon('wa')}Agendar pelo WhatsApp</a>` : ''}
-    </div>`;
+    </div>
+    <form class="order" id="order" novalidate>
+      <h3>Ou deixe seu pedido</h3>
+      <p class="muted">Preencha e a gente te chama no WhatsApp para combinar.</p>
+      ${opts.length > 1 ? `<label class="field"><span>Qual tela?</span><select name="opt">${opts.map(([t, v], i) => `<option value="${i}">${esc(t)} · a partir de ${brl(v)}</option>`).join('')}</select></label>` : ''}
+      <label class="field"><span>Seu nome</span><input name="name" maxlength="80" autocomplete="name" required></label>
+      <label class="field"><span>Seu WhatsApp (com DDD)</span><input name="phone" maxlength="30" inputmode="tel" autocomplete="tel" placeholder="(21) 90000-0000" required></label>
+      <label class="field"><span>Quando quer trazer o aparelho? <small>(opcional)</small></span><input name="date" type="date" min="${today()}" max="${today(120)}"></label>
+      <label class="field"><span>Algum detalhe? <small>(opcional)</small></span><textarea name="notes" maxlength="500" rows="2" placeholder="Ex.: a tela está trincada no canto e o touch falha"></textarea></label>
+      <input name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <p class="err small" id="orderErr" hidden></p>
+      <button class="btn wide" type="submit">Enviar pedido</button>
+    </form>`;
+  const form = result.querySelector('#order');
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const fd = new FormData(form);
+    const opt = opts[Number(fd.get('opt') || 0)];
+    const body = {
+      name: String(fd.get('name') || '').trim(), phone: String(fd.get('phone') || '').trim(), model: state.model, service: state.svc,
+      option_label: opt[0], price: opt[1], preferred_date: fd.get('date') || null, notes: String(fd.get('notes') || '').trim() || null,
+    };
+    const err = form.querySelector('#orderErr');
+    const digits = body.phone.replace(/\D/g, '');
+    if (body.name.length < 2) { err.textContent = 'Escreva o seu nome.'; err.hidden = false; return; }
+    if (digits.length < 10 || digits.length > 13) { err.textContent = 'Escreva o WhatsApp com o DDD. Ex.: (21) 90000-0000'; err.hidden = false; return; }
+    err.hidden = true;
+    const btn = form.querySelector('button[type=submit]');
+    btn.disabled = true; btn.textContent = 'Enviando...';
+    try {
+      if (!fd.get('website')) await sendOrder(body); // campo escondido preenchido = robô de spam: finge que enviou
+      form.outerHTML = `<div class="sent">${icon('shield')}<div><b>Pedido enviado!</b><p>Obrigado, ${esc(body.name.split(' ')[0])}. Vamos te chamar no WhatsApp ${esc(body.phone)} para combinar.${st.address ? ` Endereço: ${esc(st.address)}.` : ''}</p></div></div>`;
+    } catch (ex) {
+      err.textContent = ex.message || 'Não foi possível enviar agora. Tente de novo ou chame no WhatsApp.'; err.hidden = false;
+      btn.disabled = false; btn.textContent = 'Enviar pedido';
+    }
+  });
+}
+
+function today(plus = 0) {
+  const d = new Date(); d.setDate(d.getDate() + plus);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+async function sendOrder(body) {
+  const res = SITE
+    ? await fetch(`${SITE.url}/rest/v1/site_requests`, { method: 'POST', headers: { apikey: SITE.key, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify(body) })
+    : await fetch('/api/lc/pedido', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'gestao-bebidas' }, body: JSON.stringify(body) });
+  if (res.ok) return;
+  let msg = '';
+  try { msg = (await res.json()).error || ''; } catch { /* sem corpo */ }
+  throw new Error(msg || 'Não foi possível enviar agora. Tente de novo ou chame no WhatsApp.');
 }
 
 $('#model').addEventListener('change', e => { state.model = e.target.value; renderServices(); });
@@ -128,7 +188,7 @@ svcsBox.addEventListener('click', e => {
   renderResult();
   result.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 });
-$('#track').addEventListener('submit', e => {
+$('#track')?.addEventListener('submit', e => {
   e.preventDefault();
   const v = $('#code').value.trim();
   const tok = (v.match(/(?:\/os\/|[?&]t=)([A-Za-z0-9_-]{8,40})/) || v.match(/^([A-Za-z0-9_-]{8,40})$/) || [])[1];

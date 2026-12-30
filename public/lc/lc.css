@@ -83,3 +83,16 @@ select:focus, input:focus { outline: 2px solid var(--blue); outline-offset: 1px;
 .info .line .ic { color: var(--blue-2); }
 .info .line small { display: block; color: var(--soft); font-size: 12.5px; }
 .foot { max-width: 680px; margin: 0 auto; padding: 6px 20px 34px; text-align: center; color: var(--soft); font-size: 12.5px; }
+
+.order { margin-top: 14px; padding: 18px; border-radius: 18px; background: var(--card-2); border: 1px solid var(--line); }
+.order h3 { margin: 0 0 4px; font-size: 17px; }
+.order textarea { width: 100%; padding: 12px 14px; border-radius: 14px; background: var(--card); border: 1px solid rgba(147, 161, 184, .25); font: inherit; font-size: 16px; color: inherit; resize: vertical; }
+.order textarea:focus { outline: 2px solid var(--blue); outline-offset: 1px; border-color: transparent; }
+.order .field small { color: var(--soft); font-weight: 500; }
+.btn.wide { width: 100%; height: 52px; font-size: 16px; }
+.btn:disabled { opacity: .6; cursor: wait; }
+.hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.sent { margin-top: 14px; display: flex; gap: 12px; align-items: flex-start; padding: 16px 18px; border-radius: 18px; background: rgba(61, 214, 140, .1); border: 1px solid rgba(61, 214, 140, .4); animation: pop .25s ease-out; }
+.sent .ic { width: 26px; height: 26px; color: #3DD68C; }
+.sent b { font-size: 17px; }
+.sent p { margin: 4px 0 0; color: #CFEFDD; }

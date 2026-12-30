@@ -1754,3 +1754,14 @@ button.pr-ph:hover { border-color: rgba(var(--acc-rgb), .6); color: var(--gold-2
 .wa-conv small { grid-column: 1 / -1; color: var(--soft); }
 .wa-offer { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px 14px; }
 .wa-offer label { display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
+
+/* Pedidos do site (LC Cell) */
+.req-list { display: grid; gap: 10px; }
+.req { display: flex; gap: 14px; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--card-2); }
+.req.novo { border-color: rgba(var(--acc-rgb), .45); }
+.req.descartado { opacity: .65; }
+.req-main { min-width: 260px; flex: 1; display: grid; gap: 4px; }
+.req-what { font-size: 15px; }
+.req-notes { margin: 4px 0 0; padding: 8px 10px; border-radius: 10px; background: var(--card); color: var(--soft); white-space: pre-wrap; }
+.req-acts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.req-main > .tag { justify-self: start; }

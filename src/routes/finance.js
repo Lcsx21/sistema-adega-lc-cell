@@ -130,6 +130,13 @@ r.get('/notifications', wrap((req, res) => {
     }
     const byAge = (a, b) => b.n - a.n;
     for (const it of [...ready.sort(byAge), ...stalled.sort(byAge), ...waiting.sort(byAge)].slice(0, 30)) { delete it.n; items.push(it); }
+    // Pedidos novos da página do cliente
+    const reqs = all("SELECT id, name, model, service FROM site_requests WHERE status = 'novo' ORDER BY id DESC");
+    if (reqs.length) {
+      items.push({ key: `site:req:${reqs[0].id}:${reqs.length}`, biz: 'cell', type: 'siteRequest',
+        title: reqs.length === 1 ? 'Pedido novo pelo site' : `${reqs.length} pedidos novos pelo site`,
+        text: `${reqs[0].name} · ${reqs[0].model}, ${reqs[0].service.toLowerCase()}${reqs.length > 1 ? ' e outros' : ''}`, link: '#/pedidos' });
+    }
     // Robô de preços: preços que mudaram demais esperam a conferência do dono
     if (can(req.user, 'repairs.config')) {
       const rev = all(`SELECT id, model FROM repair_prices WHERE bot_status = 'revisar' AND ${ACTIVE_SUPPLIER_SQL} ORDER BY id`);

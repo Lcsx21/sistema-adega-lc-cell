@@ -95,6 +95,21 @@ cellSiteApi.get('/', wrap((_req, res) => {
   res.set('Cache-Control', 'no-store');
   res.json(cellSiteData());
 }));
+// Pedido feito na página local (no site online o pedido vai para o Supabase e o sistema busca de lá).
+const hits = new Map(); // ip -> [horários]: no máximo 8 pedidos a cada 10 minutos por endereço
+cellSiteApi.post('/pedido', express.json({ limit: '16kb' }), wrap(async (req, res) => {
+  const ip = req.ip || '';
+  const now = Date.now();
+  const list = (hits.get(ip) || []).filter(t => now - t < 10 * 60e3);
+  if (list.length >= 8) return res.status(429).json({ error: 'Muitos pedidos seguidos. Tente de novo em alguns minutos.' });
+  if (req.body?.website) return res.json({ ok: true }); // campo escondido: robô de spam
+  const { cleanRequest, saveRequest } = await import('../site-sync.js');
+  const r = cleanRequest(req.body || {});
+  if (!r) return res.status(400).json({ error: 'Confira o nome, o WhatsApp (com DDD), o modelo e o conserto.' });
+  list.push(now); hits.set(ip, list);
+  saveRequest(r, { source: 'local' });
+  res.json({ ok: true });
+}));
 
 // ---------- Acompanhamento da OS pelo cliente (link com código secreto) ----------
 const OS_STEPS = ['orcamento', 'aprovado', 'em_conserto', 'pronto', 'entregue'];
