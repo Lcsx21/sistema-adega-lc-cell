@@ -1802,3 +1802,8 @@ button.pr-ph:hover { border-color: rgba(var(--acc-rgb), .6); color: var(--gold-2
   .wa-conv { grid-template-columns: 1fr auto; }
   .wa-offer { grid-template-columns: 1fr; }
 }
+@media (max-width: 860px) {
+  .crumb { min-width: 0; flex: 1 1 auto; }
+  .crumb #crumbPage { min-width: 0; overflow: hidden; }
+  .crumb #crumbPage b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
