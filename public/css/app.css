@@ -1765,3 +1765,40 @@ button.pr-ph:hover { border-color: rgba(var(--acc-rgb), .6); color: var(--gold-2
 .req-notes { margin: 4px 0 0; padding: 8px 10px; border-radius: 10px; background: var(--card); color: var(--soft); white-space: pre-wrap; }
 .req-acts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .req-main > .tag { justify-self: start; }
+
+/* =====================================================================
+   Celular (navegador do iPhone/Android)
+   ===================================================================== */
+@media (max-width: 860px) {
+  /* Safari do iPhone dá zoom em campo com letra menor que 16px */
+  input, select, textarea { font-size: 16px !important; }
+  /* Altura real da tela no celular (a barra do navegador some e aparece) */
+  .side { height: 100dvh; }
+  .main { min-height: 100dvh; }
+  .auth { min-height: 100dvh; }
+  /* Botões do tamanho do dedo */
+  .btn { min-height: 42px; }
+  .btn.sm { height: 38px; min-height: 38px; }
+  .btn.sm.icon { width: 38px; }
+  /* Janelas sobem de baixo e ocupam a largura toda */
+  .overlay { padding: 0; place-items: end stretch; }
+  .modal, .modal.wide, .modal.xwide { width: 100%; max-height: 92dvh; border-radius: 18px 18px 0 0; border-bottom: 0; }
+  .modal-head { padding: 16px 18px; }
+  .modal-foot { padding: 14px 18px; }
+  .modal-foot .btn { flex: 1 1 auto; justify-content: center; }
+  /* Abas que não cabem rolam para o lado */
+  .seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .seg::-webkit-scrollbar { display: none; }
+  .seg button { flex: none; }
+  .panel-head { padding: 14px 16px; }
+  .panel-body { padding-left: 16px; padding-right: 16px; }
+  /* Pedidos do site e robô do WhatsApp */
+  .req { padding: 14px; }
+  .req-acts { width: 100%; }
+  .req-acts .btn { flex: 1 1 calc(50% - 6px); justify-content: center; }
+  .req-acts .btn.primary { flex-basis: 100%; }
+  .wa-chat { height: 58dvh; }
+  .wa-msg { max-width: 90%; }
+  .wa-conv { grid-template-columns: 1fr auto; }
+  .wa-offer { grid-template-columns: 1fr; }
+}
