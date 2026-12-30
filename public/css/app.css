@@ -1807,3 +1807,31 @@ button.pr-ph:hover { border-color: rgba(var(--acc-rgb), .6); color: var(--gold-2
   .crumb #crumbPage { min-width: 0; overflow: hidden; }
   .crumb #crumbPage b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
+
+/* Celular: revisão da varredura (filtros, topo, toques) */
+@media (max-width: 860px) {
+  /* Filtros dois por linha; a pesquisa fica na largura toda */
+  .filters { gap: 10px; }
+  .filters .field { flex: 1 1 calc(50% - 5px); min-width: 0; }
+  .filters .search, .filters .field:has(input[type=search]), .filters .field:has(input:not([type=date]):not([type=number])) { flex: 1 1 100%; }
+  .filters > .btn { flex: 1 1 100%; justify-content: center; }
+  /* Caixinhas de marcar e links pequenos ficam do tamanho do dedo */
+  input[type=checkbox], input[type=radio] { width: 22px; height: 22px; }
+  .pick .link { display: inline-flex; align-items: center; min-height: 34px; padding: 0 6px; font-size: 14px; }
+  [data-rm].btn.icon { font-size: 20px; }
+}
+@media (max-width: 520px) {
+  /* O título grande da página já aparece logo abaixo: o topo fica só com os botões */
+  .crumb { display: none; }
+  .topbar { gap: 8px; }
+}
+@media (max-width: 860px) {
+  .panel-body.flush .price-table td { flex-wrap: wrap; row-gap: 2px; }
+  .panel-body.flush .price-table td a { white-space: nowrap; }
+  .panel-body.flush .price-table td .pr-bot, .panel-body.flush .price-table td small { flex-basis: 100%; text-align: right; }
+  #saleSched { flex: none; }
+}
+@media (max-width: 860px) {
+  .panel-body.flush .price-table td:not(:first-child) { justify-content: flex-end; text-align: right; }
+  .panel-body.flush .price-table td:not(:first-child)::before { margin-right: auto; }
+}
