@@ -7,6 +7,34 @@ const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '
 /** "13 pro", "iphone 13 pro" e "iPhone 13 Pro" são o mesmo aparelho. */
 const modelKey = s => { const n = norm(s); return n.startsWith('iphone') ? n : `iphone ${n}`; };
 
+/** Só os dígitos do telefone do Brasil, sem o 55 do país. */
+const phoneDigits = v => { let d = String(v || '').replace(/\D/g, ''); if (d.length >= 12 && d.startsWith('55')) d = d.slice(2); return d.slice(0, 11); };
+/** empty = sem número; ok = DDD + número (10 ou 11 dígitos); bad = incompleto. */
+const phoneInfo = v => { const d = phoneDigits(v); return { digits: d, state: !d ? 'empty' : d.length >= 10 ? 'ok' : 'bad' }; };
+const phoneMask = v => {
+  const d = phoneDigits(v);
+  if (d.length <= 2) return d.length ? `(${d}` : '';
+  const ddd = `(${d.slice(0, 2)}) `, n = d.slice(2);
+  if (n.length <= 4) return ddd + n;
+  const cut = n.length === 9 ? 5 : 4; // celular 9xxxx-xxxx, fixo xxxx-xxxx
+  return `${ddd}${n.slice(0, cut)}-${n.slice(cut)}`;
+};
+/** Copia o texto; sem a API (endereço sem https no celular), usa o jeito antigo. */
+async function copyText(text) {
+  try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); return true; } } catch { /* tenta o jeito antigo */ }
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.setAttribute('readonly', '');
+  ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px';
+  document.body.appendChild(ta);
+  ta.select();
+  ta.setSelectionRange(0, text.length);
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch { ok = false; }
+  ta.remove();
+  return ok;
+}
+
 /** Calculadora: custo da peça + mão de obra do serviço = preço do conserto (no Pix e no cartão). */
 export default async function cellCalc(el, ctx) {
   const [services, cfg, prices] = await Promise.all([
@@ -23,6 +51,7 @@ export default async function cellCalc(el, ctx) {
   const lines = draft?.items?.length ? draft.items.map(l => ({ ...l, warranty_days: svcById(l.service_id)?.warranty_days ?? '' })) : [blank()];
   let lastText = '';
   let lastDiscount = 0;
+  let lastTotal = 0;
 
   el.innerHTML = `
     <div class="calc-grid">
@@ -44,12 +73,16 @@ export default async function cellCalc(el, ctx) {
         <div class="panel-body grid">
           <div id="calcOut" class="grid"></div>
           <div class="calc-send">
+            <h3>Mandar para o cliente</h3>
             <label class="field"><span>WhatsApp do cliente <small class="muted">(opcional)</small></span>
-              <input id="calcPhone" type="tel" inputmode="tel" maxlength="20" placeholder="(21) 90000-0000" autocomplete="off"></label>
-            <div class="calc-send-btns">
-              <a class="btn" id="calcWa" target="_blank" rel="noopener">${icon('chat')}Enviar orçamento</a>
-              <button class="btn ghost" id="calcCopy">${icon('copy')}Copiar</button>
+              <input id="calcPhone" type="tel" inputmode="tel" maxlength="19" placeholder="(21) 90000-0000" autocomplete="off"></label>
+            <small class="calc-phone-hint" id="calcPhoneHint"></small>
+            <a class="btn wa-btn" id="calcWa" target="_blank" rel="noopener">${icon('chat')}<span>Enviar no WhatsApp</span></a>
+            <div class="calc-send-row">
+              <button type="button" class="btn" id="calcCopy">${icon('copy')}<span>Copiar</span></button>
+              <button type="button" class="btn" id="calcPreview" aria-expanded="false">${icon('eye')}<span>Ver texto</span></button>
             </div>
+            <div class="wa-preview" id="calcMsg" hidden></div>
             <small class="muted">A mensagem leva só os serviços, o valor e a garantia. Custo da peça e lucro não vão.</small>
           </div>
           ${canOrder ? `<button class="btn primary" id="calcOrder" style="height:42px">${icon('wrench')}Abrir ordem de serviço com estes valores</button>` : ''}
@@ -62,7 +95,12 @@ export default async function cellCalc(el, ctx) {
   const editor = serviceLines($('#calcLines', el), { services, lines, onChange: paint, defaultPct: cfg.cell_default_labor_pct });
   $('#calcAdd', el).addEventListener('click', () => editor.add());
   $('#calcDiscount', el).addEventListener('input', paint);
-  $('#calcPhone', el).addEventListener('input', paint);
+  $('#calcPhone', el).addEventListener('input', e => {
+    // Máscara (21) 98888-7777 enquanto digita no fim do campo (no meio, não mexe para o cursor não pular)
+    const inp = e.target;
+    if (inp.selectionStart === inp.value.length) inp.value = phoneMask(inp.value);
+    paintSend();
+  });
   modelIn.addEventListener('input', () => { paintParts(); paint(); });
 
   // ---------- Peças do aparelho, tiradas da tabela de preços ----------
@@ -158,21 +196,51 @@ export default async function cellCalc(el, ctx) {
         ${fees}`;
     lastText = message(total, discount);
     lastDiscount = discount;
-    const ok = total > 0;
-    const wa = $('#calcWa', el);
-    wa.href = whatsLink($('#calcPhone', el).value, lastText);
-    wa.classList.toggle('disabled', !ok);
-    wa.setAttribute('aria-disabled', String(!ok));
-    $('#calcCopy', el).disabled = !ok;
+    lastTotal = total;
     const order = $('#calcOrder', el);
-    if (order) order.disabled = !ok;
+    if (order) order.disabled = !(total > 0);
     $('#calcBar b', el).textContent = money(total);
     paintParts();
+    paintSend();
+  }
+
+  /** Botões de envio: para quem vai, se o número está completo e a prévia da mensagem. */
+  function paintSend() {
+    const raw = $('#calcPhone', el).value;
+    const ph = phoneInfo(raw);
+    const hasValue = lastTotal > 0;
+    const wa = $('#calcWa', el);
+    const hint = $('#calcPhoneHint', el);
+    const blocked = !hasValue || ph.state === 'bad';
+    wa.href = blocked ? '#' : whatsLink(ph.digits, lastText);
+    wa.classList.toggle('disabled', blocked);
+    wa.setAttribute('aria-disabled', String(blocked));
+    wa.querySelector('span').textContent = ph.state === 'ok' ? `Enviar para ${phoneMask(ph.digits)}` : 'Enviar no WhatsApp';
+    hint.className = `calc-phone-hint ${ph.state}`;
+    hint.textContent = !hasValue ? 'Monte o orçamento acima para poder enviar.'
+      : ph.state === 'bad' ? 'Número incompleto: coloque o DDD e o número (ex.: 21 98888-7777).'
+        : ph.state === 'ok' ? 'A conversa com esse número abre com a mensagem pronta.'
+          : 'Sem número: o WhatsApp abre e você escolhe o contato.';
+    $('#calcCopy', el).disabled = !hasValue;
+    $('#calcPreview', el).disabled = !hasValue;
+    const box = $('#calcMsg', el);
+    if (!hasValue) { box.hidden = true; $('#calcPreview', el).setAttribute('aria-expanded', 'false'); }
+    box.innerHTML = esc(lastText).replace(/\*([^*\n]+)\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
   }
   $('#calcWa', el).addEventListener('click', e => { if (e.currentTarget.classList.contains('disabled')) e.preventDefault(); });
-  $('#calcCopy', el).addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(lastText); toast('Orçamento copiado. Cole na conversa do cliente.'); }
-    catch { toast('Não foi possível copiar neste navegador. Use "Enviar orçamento".', 'error'); }
+  $('#calcPreview', el).addEventListener('click', e => {
+    const box = $('#calcMsg', el);
+    box.hidden = !box.hidden;
+    e.currentTarget.setAttribute('aria-expanded', String(!box.hidden));
+    e.currentTarget.querySelector('span').textContent = box.hidden ? 'Ver texto' : 'Ocultar';
+  });
+  $('#calcCopy', el).addEventListener('click', async e => {
+    const btn = e.currentTarget;
+    if (!(await copyText(lastText))) return toast('Este navegador não deixou copiar. Use "Ver texto" e copie.', 'error');
+    btn.classList.add('done');
+    btn.innerHTML = `${icon('check')}<span>Copiado</span>`;
+    clearTimeout(btn._t);
+    btn._t = setTimeout(() => { btn.classList.remove('done'); btn.innerHTML = `${icon('copy')}<span>Copiar</span>`; }, 2000);
   });
   $('#calcOrder', el)?.addEventListener('click', () => {
     sessionStorage.setItem('gb.osDraft', JSON.stringify({ device_model: modelIn.value, discount: lastDiscount || '', items: lines }));
