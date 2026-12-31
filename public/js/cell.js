@@ -169,6 +169,16 @@ export function serviceLines(box, { services, lines, onChange, showCost = true, 
   render();
   return {
     add(l = {}) { const n = { service_id: null, description: '', part_cost: '', labor: '', price: '', warranty_days: '', laborEdited: false, ...l }; applySugg(n); lines.push(n); render(); onChange(lines); },
+    /** Preenche a primeira linha vazia (sem peça e sem mão de obra) ou acrescenta uma nova; a mão de obra volta a ser a sugerida. */
+    fill(l) {
+      const n = { service_id: null, description: '', part_cost: '', labor: '', price: '', warranty_days: '', ...l, laborEdited: false, priceEdited: false };
+      applySugg(n);
+      const i = lines.findIndex(x => !toNum(x.part_cost) && !toNum(x.labor));
+      if (i >= 0) lines[i] = n; else lines.push(n);
+      render();
+      onChange(lines);
+    },
+    reset(l) { const n = { service_id: null, description: '', part_cost: '', labor: '', price: '', warranty_days: '', laborEdited: false, ...l }; applySugg(n); lines.splice(0, lines.length, n); render(); onChange(lines); },
     total: () => round2(lines.reduce((s, l) => s + priceOf(l), 0)),
     parts: () => round2(lines.reduce((s, l) => s + toNum(l.part_cost), 0)),
     labor: () => round2(lines.reduce((s, l) => s + toNum(l.labor), 0)),
