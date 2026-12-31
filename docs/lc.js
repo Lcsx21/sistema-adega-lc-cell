@@ -21,6 +21,8 @@ const I = {
   search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/>',
   arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
 };
+// WhatsApp: balão cheio com o fone vazado (a cor do fone vem de --wa-ink, conforme o botão)
+const WA_SVG = '<svg class="ic wa-ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.6a9.3 9.3 0 0 0-8 14.1L2.7 21.4l4.8-1.3A9.3 9.3 0 1 0 12 2.6z"/><path fill="var(--wa-ink, #0B1220)" d="M8.9 7.4c.2-.4.5-.5.8-.5h.6c.2 0 .4.1.5.3l.8 1.9c.1.2 0 .5-.1.6l-.6.7c-.1.1-.1.3 0 .4.7 1.2 1.7 2.2 2.9 2.9.1.1.3.1.4 0l.7-.6c.2-.1.4-.2.6-.1l1.9.8c.2.1.3.3.3.5v.6c0 .3-.1.6-.5.8-.6.3-1.9.7-3.8-.3a10.6 10.6 0 0 1-4.4-4.4c-1-1.9-.6-3.2-.1-3.6z"/></svg>';
 const icon = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
 const svcIcon = name => (/tela/i.test(name) ? 'tela' : /bateria/i.test(name) ? 'bateria' : /traseir/i.test(name) ? 'traseira' : 'outro');
 
@@ -57,7 +59,7 @@ app.className = '';
 app.innerHTML = `
   <header class="top">
     <div class="brand">${cellLogoSvg(st.name, { cls: 'logo' })}<div><b>${esc(st.name)}</b>${st.tagline ? `<span>${esc(st.tagline)}</span>` : ''}</div></div>
-    ${st.whatsapp ? `<a class="btn-wa sm" href="${esc(waLink('Olá! Vim pelo site do ' + st.name + '.'))}" target="_blank" rel="noopener">${icon('wa')}WhatsApp</a>` : ''}
+    ${st.whatsapp ? `<a class="btn-wa sm" href="${esc(waLink('Olá! Vim pelo site do ' + st.name + '.'))}" target="_blank" rel="noopener">${WA_SVG}WhatsApp</a>` : ''}
   </header>
   <main>
     <section class="hero">
@@ -92,7 +94,7 @@ app.innerHTML = `
       <h2>${icon('pin')}Onde estamos</h2>
       ${st.address ? `<a class="line" href="${esc(mapLink)}" target="_blank" rel="noopener">${icon('pin')}<span>${esc(st.address)}<small>abrir no mapa</small></span></a>` : ''}
       ${st.hours ? `<div class="line">${icon('clock')}<span>${esc(st.hours)}</span></div>` : ''}
-      ${st.phone ? `<a class="line" href="${esc(waLink('Olá! Vim pelo site do ' + st.name + '.'))}" target="_blank" rel="noopener">${icon('wa')}<span>${esc(st.phone)}<small>WhatsApp</small></span></a>` : ''}
+      ${st.phone ? `<a class="line" href="${esc(waLink('Olá! Vim pelo site do ' + st.name + '.'))}" target="_blank" rel="noopener">${WA_SVG}<span>${esc(st.phone)}<small>WhatsApp</small></span></a>` : ''}
       ${st.instagram ? `<a class="line" href="https://instagram.com/${encodeURIComponent(st.instagram)}" target="_blank" rel="noopener">${icon('ig')}<span>@${esc(st.instagram)}<small>Instagram</small></span></a>` : ''}
     </section>
   </main>
@@ -108,7 +110,7 @@ function renderServices() {
   const list = data.services.filter(s => m.prices[s.name]);
   if (!list.some(s => s.name === state.svc)) state.svc = '';
   svcsBox.innerHTML = list.map(s => `<button type="button" class="svc ${s.name === state.svc ? 'on' : ''}" data-svc="${esc(s.name)}">${icon(svcIcon(s.name))}${esc(s.label)}</button>`).join('')
-    + `<a class="svc ghost" href="${esc(waLink(`Olá! Vim pelo site. Tenho um ${state.model} e queria tirar uma dúvida.`))}" target="_blank" rel="noopener">${icon('wa')}Tirar uma dúvida</a>`;
+    + `<a class="svc ghost" href="${esc(waLink(`Olá! Vim pelo site. Tenho um ${state.model} e queria tirar uma dúvida.`))}" target="_blank" rel="noopener">${WA_SVG}Tirar uma dúvida</a>`;
   renderResult();
 }
 
@@ -124,7 +126,7 @@ function renderResult() {
       <div class="q-head">${esc(state.model)} · ${esc(label(state.svc))}</div>
       <div class="q-opts">${opts.map(([t, v]) => `<div><small>${esc(t)} · a partir de</small><b>${brl(v)}</b></div>`).join('')}</div>
       ${data.warranty_days ? `<p class="q-note">${icon('shield')}Garantia de ${data.warranty_days} dias · Pix ou dinheiro</p>` : ''}
-      ${st.whatsapp ? `<a class="btn-wa" href="${esc(waLink(msg))}" target="_blank" rel="noopener">${icon('wa')}Agendar pelo WhatsApp</a>` : ''}
+      ${st.whatsapp ? `<a class="btn-wa" href="${esc(waLink(msg))}" target="_blank" rel="noopener">${WA_SVG}Agendar pelo WhatsApp</a>` : ''}
     </div>
     <form class="order" id="order" novalidate>
       <h3>Ou deixe seu pedido</h3>
